@@ -55,7 +55,12 @@ TerminalInstance.prototype._initFS = function (config) {
   var files = config.files || {};
   Object.keys(files).forEach(function (name) {
     var fullPath = self._resolve(name);
-    self.fs[fullPath] = { type: 'file', content: files[name] || '' };
+    var entry    = files[name];
+    if (entry && entry.type === 'dir') {
+      self.fs[fullPath] = { type: 'dir' };
+    } else {
+      self.fs[fullPath] = { type: 'file', content: (entry && typeof entry === 'string' ? entry : (entry && entry.content) || '') };
+    }
   });
 };
 
@@ -414,17 +419,61 @@ TerminalInstance.prototype._cmdNano = function (name) {
   this.nanoWrap.onclick = function (e) { e.stopPropagation(); };
   editor.focus();
 
-  // Ctrl+X or Cmd+S to save; Tab to indent
+  // Undo stack for this nano session
+  var undoStack = [editor.value];
+
+  function pushUndo() {
+    var top = undoStack[undoStack.length - 1];
+    if (editor.value !== top) {
+      undoStack.push(editor.value);
+      if (undoStack.length > 200) { undoStack.shift(); }
+    }
+  }
+
+  // Snapshot before every key that modifies content
+  editor.oninput = function () { pushUndo(); };
+
+  // Ctrl+X or Cmd+S to save; Tab to indent; Ctrl/Cmd+Z to undo
   editor.onkeydown = function (e) {
     if ((e.ctrlKey && e.key === 'x') || (e.metaKey && e.key === 's')) {
       e.preventDefault();
       self._nanoSave();
+
+    } else if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+      e.preventDefault();
+      if (undoStack.length > 1) {
+        undoStack.pop();                       // discard current state
+        var prev = undoStack[undoStack.length - 1];
+        var pos  = editor.selectionStart;
+        editor.value = prev;
+        // restore cursor as close as possible
+        editor.selectionStart = editor.selectionEnd = Math.min(pos, prev.length);
+      }
+
     } else if (e.key === 'Tab') {
       e.preventDefault();
       var start = editor.selectionStart;
       var end   = editor.selectionEnd;
-      editor.value = editor.value.slice(0, start) + '    ' + editor.value.slice(end);
-      editor.selectionStart = editor.selectionEnd = start + 4;
+      var val   = editor.value;
+
+      // Multi-line selection: indent every line that the selection touches
+      if (end > start && val.slice(start, end).indexOf('\n') !== -1) {
+        // Find the start of the first selected line
+        var lineStart = val.lastIndexOf('\n', start - 1) + 1;
+        var before    = val.slice(0, lineStart);
+        var selected  = val.slice(lineStart, end);
+        var after     = val.slice(end);
+        var indented  = selected.replace(/(^|\n)/g, '$1    ');
+        editor.value  = before + indented + after;
+        // Keep the same lines highlighted
+        editor.selectionStart = lineStart;
+        editor.selectionEnd   = lineStart + indented.length;
+      } else {
+        // Single cursor or inline selection: insert 4 spaces
+        editor.value = val.slice(0, start) + '    ' + val.slice(end);
+        editor.selectionStart = editor.selectionEnd = start + 4;
+      }
+      pushUndo();
     }
   };
 

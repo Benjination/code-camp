@@ -176,10 +176,11 @@ function renderLessonContent(lesson) {
   container.innerHTML = html;
 
   // Initialise any terminal components
+  window._termInstances = {};
   container.querySelectorAll('.mock-terminal-wrap').forEach(function (el) {
     try {
       var cfg = JSON.parse(el.dataset.termcfg || '{}');
-      new TerminalInstance(cfg, el.id);
+      window._termInstances[el.id] = new TerminalInstance(cfg, el.id);
     } catch (err) {
       console.error('Terminal init error:', err);
     }
@@ -193,6 +194,26 @@ function renderLessonContent(lesson) {
   // Wire up copy buttons
   container.querySelectorAll('.code-copy-btn').forEach(function (btn) {
     btn.addEventListener('click', handleCopyClick);
+  });
+
+  // Wire up assignment verify button
+  container.querySelectorAll('.assignment-verify-btn').forEach(function (btn) {
+    btn.addEventListener('click', handleVerifyClick);
+  });
+
+  // Wire up module-quiz reveal button
+  container.querySelectorAll('.module-quiz-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var panel = btn.closest('.module-quiz-wrap').querySelector('.module-quiz-panel');
+      var showing = panel.style.display !== 'none';
+      panel.style.display = showing ? 'none' : 'block';
+      btn.textContent = showing ? 'Start Practice Questions' : 'Hide Questions';
+    });
+  });
+
+  // Wire up module-quiz answer buttons
+  container.querySelectorAll('.mq-option').forEach(function (btn) {
+    btn.addEventListener('click', handleQuizOptionClick);
   });
 }
 
@@ -235,6 +256,35 @@ function renderSection(section) {
       var tid = 'terminal-' + Math.random().toString(36).slice(2);
       var cfg = JSON.stringify(section.config || {}).replace(/'/g, '&#39;');
       return '<div class="mock-terminal-wrap" id="' + tid + '" data-termcfg=\'' + cfg + '\'></div>';
+    }
+
+    case 'assignment':
+      return renderAssignment(section);
+
+    case 'module-quiz': {
+      var mqid = 'mq-' + Math.random().toString(36).slice(2);
+      var questionsHtml = (section.questions || []).map(function (q, i) {
+        var optsHtml = q.options.map(function (opt, j) {
+          return '<button class="mq-option" data-qi="' + i + '" data-index="' + j + '" data-answer="' + q.answer + '">' + escapeHtml(opt) + '</button>';
+        }).join('');
+        return '<div class="mq-question" data-qi="' + i + '">' +
+          '<p class="mq-q-text"><strong>Q' + (i + 1) + '.</strong> ' + escapeHtml(q.question) + '</p>' +
+          '<div class="mq-options">' + optsHtml + '</div>' +
+          '<div class="mq-feedback"></div>' +
+          '</div>';
+      }).join('');
+      return '<div class="module-quiz-wrap" id="' + mqid + '">' +
+        '<div class="module-quiz-header">' +
+        '<div class="module-quiz-label">Module Review</div>' +
+        '<h3>Practice Questions</h3>' +
+        '<p>Work through every checkpoint question from this module. Answers are not saved — use this to check your understanding.</p>' +
+        '<button class="module-quiz-btn">Start Practice Questions</button>' +
+        '</div>' +
+        '<div class="module-quiz-panel" style="display:none;">' +
+        questionsHtml +
+        '<div class="mq-score" style="display:none;"></div>' +
+        '</div>' +
+        '</div>';
     }
 
     default:
@@ -299,6 +349,154 @@ function handleCopyClick(e) {
   });
 }
 
+function renderAssignment(section) {
+  var checksHtml = (section.checks || []).map(function (c, i) {
+    return '<div class="assign-check" data-check-idx="' + i + '">' +
+      '<span class="assign-check-icon">&#9711;</span>' +
+      '<span class="assign-check-label">' + escapeHtml(c.label) + '</span>' +
+      '</div>';
+  }).join('');
+
+  return '<div class="assignment-wrap">' +
+    '<div class="assignment-label">Assignment</div>' +
+    '<div class="assignment-brief">' + (section.brief || '') + '</div>' +
+    '<div class="assign-checks">' + checksHtml + '</div>' +
+    '<button class="assignment-verify-btn">Verify My Work</button>' +
+    '<div class="assignment-result" style="display:none;"></div>' +
+    '</div>';
+}
+
+function handleVerifyClick(e) {
+  var btn     = e.currentTarget;
+  var wrap    = btn.closest('.assignment-wrap');
+  // Find the assignment section data by matching the check labels in the DOM
+  // Walk LESSONS to find a section whose check labels match
+  var checks  = null;
+  LESSONS.forEach(function (lesson) {
+    (lesson.sections || []).forEach(function (sec) {
+      if (sec.type === 'assignment') { checks = sec.checks; }
+    });
+  });
+  if (!checks) { return; }
+
+  var allPassed = true;
+  checks.forEach(function (check, i) {
+    var checkEl = wrap.querySelector('[data-check-idx="' + i + '"]');
+    var icon    = checkEl.querySelector('.assign-check-icon');
+    var passed  = runCheck(check);
+    if (passed) {
+      icon.innerHTML = '&#10003;';
+      checkEl.classList.add('assign-passed');
+      checkEl.classList.remove('assign-failed');
+    } else {
+      icon.innerHTML = '&#10007;';
+      checkEl.classList.add('assign-failed');
+      checkEl.classList.remove('assign-passed');
+      allPassed = false;
+    }
+  });
+
+  var resultEl = wrap.querySelector('.assignment-result');
+  resultEl.style.display = 'block';
+  if (allPassed) {
+    resultEl.className   = 'assignment-result assignment-result-pass';
+    resultEl.textContent = 'All checks passed! You can now mark this lesson complete.';
+    window._lessonAssignmentPassed = true;
+  } else {
+    resultEl.className   = 'assignment-result assignment-result-fail';
+    resultEl.textContent = 'Some checks did not pass. Review the items above and try again.';
+  }
+}
+
+function runCheck(check) {
+  var instances = window._termInstances || {};
+  var keys      = Object.keys(instances);
+
+  switch (check.type) {
+    case 'file-exists':
+      return keys.some(function (k) {
+        var fs = instances[k].fs;
+        return fs[check.path] && fs[check.path].type === 'file';
+      });
+
+    case 'file-contains':
+      return keys.some(function (k) {
+        var fs   = instances[k].fs;
+        var node = fs[check.path];
+        if (!node || node.type !== 'file') { return false; }
+        return new RegExp(check.regex).test(node.content);
+      });
+
+    case 'file-count':
+      return keys.some(function (k) {
+        var fs      = instances[k].fs;
+        var node    = fs[check.path];
+        if (!node || node.type !== 'file') { return false; }
+        var matches = node.content.match(new RegExp(check.regex, 'g'));
+        return matches && matches.length >= (check.min || 1);
+      });
+
+    case 'executable-exists':
+      return keys.some(function (k) {
+        var fs = instances[k].fs;
+        return fs[check.path] && fs[check.path].executable === true;
+      });
+
+    default:
+      return false;
+  }
+}
+
+function handleQuizOptionClick(e) {
+  var btn    = e.currentTarget;
+  var panel  = btn.closest('.module-quiz-panel');
+  var qWrap  = btn.closest('.mq-question');
+  var chosen = parseInt(btn.dataset.index, 10);
+  var answer = parseInt(btn.dataset.answer, 10);
+
+  // Disable all options in this question
+  qWrap.querySelectorAll('.mq-option').forEach(function (b) { b.disabled = true; });
+
+  var feedback = qWrap.querySelector('.mq-feedback');
+  if (chosen === answer) {
+    btn.classList.add('correct');
+    feedback.textContent = 'Correct!';
+    feedback.style.color = 'var(--moss)';
+    qWrap.dataset.gotCorrect = '1';
+  } else {
+    btn.classList.add('incorrect');
+    qWrap.querySelectorAll('.mq-option')[answer].classList.add('correct');
+    feedback.textContent = 'Not quite — correct answer highlighted.';
+    feedback.style.color = '#B91C1C';
+    qWrap.dataset.gotCorrect = '0';
+  }
+
+  // Check if all questions are answered; if so show the score
+  var allQuestions = panel.querySelectorAll('.mq-question');
+  var allDone = true;
+  var correctCount = 0;
+  allQuestions.forEach(function (q) {
+    if (!('gotCorrect' in q.dataset)) {
+      allDone = false;
+    } else if (q.dataset.gotCorrect === '1') {
+      correctCount++;
+    }
+  });
+
+  if (allDone) {
+    var scoreEl = panel.querySelector('.mq-score');
+    var total   = allQuestions.length;
+    var msg = correctCount + ' / ' + total + ' correct';
+    if (correctCount === total)          msg += ' — Perfect score! Trail badge earned.';
+    else if (correctCount >= total - 1)  msg += ' — Almost perfect. Great work!';
+    else if (correctCount >= Math.ceil(total * 0.6)) msg += ' — Good effort. Review any you missed.';
+    else                                 msg += ' — Head back over the lessons and try again.';
+    scoreEl.textContent = msg;
+    scoreEl.className = 'mq-score ' + (correctCount === total ? 'mq-score-perfect' : '');
+    scoreEl.style.display = 'block';
+  }
+}
+
 /** Strip HTML tags from a code block to get plain text for clipboard. */
 function getPlainCode(html) {
   const tmp = document.createElement('div');
@@ -353,6 +551,18 @@ function initCompleteButton(uid, lessonId, progress) {
   }
 
   btn.addEventListener('click', function () {
+    // If this lesson has an assignment, require it to be verified first
+    if (document.querySelector('.assignment-wrap') && !window._lessonAssignmentPassed) {
+      var orig = btn.textContent;
+      btn.textContent = 'Complete the assignment first';
+      btn.disabled = true;
+      setTimeout(function () {
+        btn.textContent = orig;
+        btn.disabled    = false;
+      }, 2000);
+      return;
+    }
+
     btn.disabled    = true;
     btn.textContent = 'Saving...';
 

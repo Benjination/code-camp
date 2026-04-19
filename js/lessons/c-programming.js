@@ -578,7 +578,437 @@ gcc -Wall hello.c -o hello`
     module:   1,
     order:    4,
     locked:   true,
-    sections: []
+    sections: [
+      {
+        type: 'text',
+        content: `
+          <h2>Code Is Read More Than It Is Written</h2>
+          <p>
+            When you write a program, you write it once. But you — and everyone else
+            who works with it — will <em>read</em> that code dozens of times over its
+            lifetime. Debugging it, extending it, revisiting it six months later when
+            you've forgotten what you were thinking.
+          </p>
+          <p>
+            C doesn't care about readable code. The compiler will happily accept
+            a single unbroken line of cryptic symbols as long as it parses correctly.
+            But your future self, and anyone else who reads your code, will care
+            deeply. <strong>Comments and whitespace are the tools that keep code
+            human-readable.</strong>
+          </p>
+        `
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>Single-Line Comments</h2>
+          <p>
+            A single-line comment starts with <code>//</code> and continues to the
+            end of that line. The compiler ignores everything after the <code>//</code>.
+          </p>
+        `
+      },
+      {
+        type:    'code',
+        lang:    'c',
+        label:   'comments.c',
+        content: `<span class="code-preproc">#include</span> <span class="code-string">&lt;stdio.h&gt;</span>
+
+<span class="code-keyword">int</span> <span class="code-function">main</span>() {
+    <span class="code-comment">// Print a greeting to the screen</span>
+    <span class="code-function">printf</span>(<span class="code-string">"Hello, camper!\\n"</span>);
+
+    <span class="code-function">printf</span>(<span class="code-string">"The trail begins here.\\n"</span>); <span class="code-comment">// inline comment</span>
+
+    <span class="code-keyword">return</span> <span class="code-number">0</span>;
+}`
+      },
+      {
+        type:    'callout',
+        style:   'tip',
+        label:   'Trail Tip',
+        content: 'You can put a <code>//</code> comment on its own line or at the end of a line of code. Both are common. Use whichever fits better.'
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>Multi-Line Comments</h2>
+          <p>
+            When you need to write a longer explanation — or temporarily disable a
+            block of code — use a <strong>multi-line comment</strong>. It starts with
+            <code>/*</code> and ends with <code>*/</code>. Everything between those
+            markers is ignored by the compiler, no matter how many lines it spans.
+          </p>
+        `
+      },
+      {
+        type:    'code',
+        lang:    'c',
+        label:   'multi-comment.c',
+        content: `<span class="code-preproc">#include</span> <span class="code-string">&lt;stdio.h&gt;</span>
+
+<span class="code-comment">/*
+ * This program greets the user.
+ * Written at the campfire, April 2026.
+ *
+ * Compile with:   gcc -Wall comments.c -o greet
+ * Run with:       ./greet
+ */</span>
+<span class="code-keyword">int</span> <span class="code-function">main</span>() {
+    <span class="code-function">printf</span>(<span class="code-string">"Hello, camper!\\n"</span>);
+    <span class="code-keyword">return</span> <span class="code-number">0</span>;
+}`
+      },
+      {
+        type:    'callout',
+        style:   'warning',
+        label:   'Watch Out',
+        content: 'Multi-line comments do <strong>not</strong> nest. If you write <code>/* outer /* inner */ text */</code>, the comment ends at the first <code>*/</code>, and <code>text */</code> will cause a compile error. When commenting out code that already contains <code>/* */</code> comments, use <code>//</code> on each line instead.'
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>What Makes a Good Comment?</h2>
+          <p>
+            The most common mistake new programmers make with comments is
+            <em>describing what the code does</em> rather than <em>why it does it</em>.
+            The code itself already tells you <em>what</em> is happening — a good
+            comment explains the reasoning behind a decision.
+          </p>
+        `
+      },
+      {
+        type:    'code',
+        lang:    'c',
+        label:   'good vs. bad comments',
+        content: `<span class="code-comment">// ✗ Restates the code — adds no value</span>
+x = x + 1; <span class="code-comment">// add 1 to x</span>
+
+<span class="code-comment">// ✓ Explains the reason — actually useful</span>
+x = x + 1; <span class="code-comment">// offset by 1 because array indices start at 0</span>
+
+<span class="code-comment">// ✓ Flags a non-obvious constraint</span>
+<span class="code-comment">// buffer must be at least 256 bytes — smaller sizes cause truncation</span>
+<span class="code-function">snprintf</span>(buf, <span class="code-number">256</span>, <span class="code-string">"%s"</span>, input);`
+      },
+      {
+        type:    'callout',
+        style:   'fire',
+        label:   'Campfire Note',
+        content: 'Brian Kernighan, co-creator of C, put it well: <em>"Don\'t comment bad code — rewrite it."</em> If a comment is needed to explain a confusing piece of code, first ask whether the code itself can be made clearer.'
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>Whitespace: Invisible, But Powerful</h2>
+          <p>
+            <strong>Whitespace</strong> is the collective name for spaces, tabs, and
+            blank lines in your source code. To the C compiler, all whitespace outside
+            of strings and character literals is completely invisible — a function
+            could be written on one line or spread across a hundred, and the compiled
+            output would be identical.
+          </p>
+          <p>
+            But to a human reader, whitespace is the difference between a tidy trail
+            and a tangled thicket. Compare these two programs, which compile to
+            exactly the same binary:
+          </p>
+        `
+      },
+      {
+        type:    'code',
+        lang:    'c',
+        label:   'hard to read',
+        content: `<span class="code-preproc">#include</span> <span class="code-string">&lt;stdio.h&gt;</span>
+<span class="code-keyword">int</span> <span class="code-function">main</span>(){<span class="code-function">printf</span>(<span class="code-string">"Trail report:\\n"</span>);<span class="code-function">printf</span>(<span class="code-string">"All clear.\\n"</span>);<span class="code-keyword">return</span> <span class="code-number">0</span>;}`
+      },
+      {
+        type:    'code',
+        lang:    'c',
+        label:   'easy to read',
+        content: `<span class="code-preproc">#include</span> <span class="code-string">&lt;stdio.h&gt;</span>
+
+<span class="code-keyword">int</span> <span class="code-function">main</span>() {
+    <span class="code-function">printf</span>(<span class="code-string">"Trail report:\\n"</span>);
+    <span class="code-function">printf</span>(<span class="code-string">"All clear.\\n"</span>);
+    <span class="code-keyword">return</span> <span class="code-number">0</span>;
+}`
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>Indentation</h2>
+          <p>
+            Inside every pair of curly braces <code>{ }</code>, the code is
+            <strong>indented</strong> by one level to show that it belongs inside
+            that block. The standard in C is either <strong>4 spaces</strong> or
+            a <strong>single tab character</strong> per level. The most important
+            rule: <em>be consistent</em>. Never mix spaces and tabs in the same
+            project.
+          </p>
+        `
+      },
+      {
+        type:    'code',
+        lang:    'c',
+        label:   'indentation levels',
+        content: `<span class="code-keyword">int</span> <span class="code-function">main</span>() {               <span class="code-comment">// level 0</span>
+    <span class="code-keyword">if</span> (<span class="code-number">1</span>) {             <span class="code-comment">// level 1 — 4 spaces</span>
+        <span class="code-function">printf</span>(<span class="code-string">"deep\\n"</span>); <span class="code-comment">// level 2 — 8 spaces</span>
+    }
+    <span class="code-keyword">return</span> <span class="code-number">0</span>;          <span class="code-comment">// level 1 — 4 spaces</span>
+}`
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>Blank Lines</h2>
+          <p>
+            Just like paragraphs break up a block of text into readable chunks,
+            <strong>blank lines</strong> break your code into logical sections.
+            Use them to separate:
+          </p>
+          <ul>
+            <li>Variable declarations from the rest of the code</li>
+            <li>Distinct steps inside a function</li>
+            <li>One function from the next when you have multiple functions</li>
+          </ul>
+          <p>
+            One or two blank lines is usually enough. More than that starts to feel
+            wasteful and makes you scroll farther than you need to.
+          </p>
+        `
+      },
+      {
+        type:    'callout',
+        style:   'tip',
+        label:   'Trail Tip',
+        content: 'A blank line before a comment lets the comment breathe and signals a new thought: <em>"the following block does something conceptually different."</em>'
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>Spacing Around Operators</h2>
+          <p>
+            Putting a single space on each side of an operator makes expressions much
+            easier to scan at a glance. Compare:
+          </p>
+          <ul>
+            <li><code>x=a+b*c-d;</code> — hard to parse visually</li>
+            <li><code>x = a + b * c - d;</code> — immediately readable</li>
+          </ul>
+          <p>
+            The same applies to the space before the opening parenthesis of an
+            <code>if</code> or <code>while</code> statement: <code>if (condition)</code>
+            rather than <code>if(condition)</code>. Function calls are the exception —
+            it's conventional to write <code>printf("...")</code> without a space
+            before the parenthesis.
+          </p>
+        `
+      },
+      {
+        type:     'checkpoint',
+        question: 'Which of the following correctly starts a single-line comment in C?',
+        options:  [
+          '<!-- this is a comment -->',
+          '# this is a comment',
+          '// this is a comment',
+          '** this is a comment'
+        ],
+        answer: 2
+      },
+      {
+        type:     'checkpoint',
+        question: 'You write /* start /* nested */ end */ in your C code. What happens?',
+        options:  [
+          'Both comments are ignored correctly',
+          'The compiler ignores everything from /* start to */ end */',
+          'The comment ends at the first */ — leaving "end */" as code, causing an error',
+          'The compiler ignores the inner comment but keeps the outer one'
+        ],
+        answer: 2
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>Your Turn — Annotate a Program</h2>
+          <p>
+            Use the terminal below to practice writing clean, commented C code.
+          </p>
+          <ol>
+            <li>Create a file: <code>touch notes.c</code></li>
+            <li>Open it with <code>nano notes.c</code> and write a program that prints three lines of text. Add a multi-line comment at the top describing what it does, and a single-line comment above each <code>printf</code>.</li>
+            <li>Compile it: <code>gcc -Wall notes.c -o notes</code></li>
+            <li>Run it: <code>./notes</code></li>
+          </ol>
+        `
+      },
+      {
+        type:   'terminal',
+        config: {
+          startDir: '/home/camper',
+          files:    {}
+        }
+      }
+    ]
+  },
+
+  {
+    id:       'lesson-m1-final',
+    title:    'Module 1 — Final Challenge',
+    subtitle: 'Test everything you\'ve learned',
+    module:   1,
+    order:    5,
+    locked:   true,
+    sections: [
+      {
+        type: 'text',
+        content: `
+          <h2>Time to Earn Your Trail Badge</h2>
+          <p>
+            You've made it through Module 1. Before heading deeper into the woods,
+            let's make sure everything has sunk in. This challenge asks you to
+            apply every skill from the module in one go:
+          </p>
+          <ul>
+            <li>Understanding what C is and why it exists</li>
+            <li>Writing a complete C program from scratch</li>
+            <li>Compiling it with <code>gcc</code> — with flags</li>
+            <li>Adding comments and clean whitespace</li>
+          </ul>
+          <p>
+            Complete the assignment below, then use the
+            <strong>Practice Questions</strong> button to review every checkpoint
+            question from the module.
+          </p>
+        `
+      },
+      {
+        type: 'assignment',
+        brief: `
+          Inside the <code>project/</code> directory, create a file called
+          <code>main.c</code>. Your program must satisfy all of the checks below.
+          When every check is green, you can mark the lesson complete.
+        `,
+        checks: [
+          {
+            type:  'file-exists',
+            path:  '/home/camper/project/main.c',
+            label: 'Created main.c inside the project/ directory'
+          },
+          {
+            type:  'file-contains',
+            path:  '/home/camper/project/main.c',
+            regex: '/\\*[\\s\\S]*?\\*/',
+            label: 'Has a multi-line /* */ comment header'
+          },
+          {
+            type:  'file-contains',
+            path:  '/home/camper/project/main.c',
+            regex: 'int\\s+main\\s*\\(',
+            label: 'Defines a main() function'
+          },
+          {
+            type:  'file-contains',
+            path:  '/home/camper/project/main.c',
+            regex: 'return\\s+0',
+            label: 'main() returns 0'
+          },
+          {
+            type:  'file-count',
+            path:  '/home/camper/project/main.c',
+            regex: 'printf\\s*\\(',
+            min:   2,
+            label: 'Has at least two printf() calls'
+          },
+          {
+            type:  'file-contains',
+            path:  '/home/camper/project/main.c',
+            regex: '//',
+            label: 'Has at least one single-line // comment'
+          },
+          {
+            type:  'executable-exists',
+            path:  '/home/camper/project/trailbadge',
+            label: 'Compiled and named the binary trailbadge'
+          }
+        ]
+      },
+      {
+        type:   'terminal',
+        config: {
+          startDir: '/home/camper',
+          files: {
+            '/home/camper/project': { type: 'dir' }
+          }
+        }
+      },
+      {
+        type: 'module-quiz',
+        questions: [
+          {
+            question: 'Who created the C programming language?',
+            options: [
+              'Linus Torvalds',
+              'Dennis Ritchie',
+              'Bjarne Stroustrup',
+              'Brian Kernighan'
+            ],
+            answer: 1
+          },
+          {
+            question: 'What does \\n inside a printf string literal do?',
+            options: [
+              'Prints the letter n',
+              'Ends the program',
+              'Moves the cursor to the next line',
+              'Includes the stdio library'
+            ],
+            answer: 2
+          },
+          {
+            question: 'Which stage of compilation catches syntax errors like a missing semicolon?',
+            options: [
+              'Preprocessing',
+              'Compilation',
+              'Assembly',
+              'Linking'
+            ],
+            answer: 1
+          },
+          {
+            question: 'What does the -o flag do when passed to gcc?',
+            options: [
+              'Enables all compiler warnings',
+              'Stops compilation after producing an object file',
+              'Sets the name of the output executable',
+              'Runs the preprocessor only'
+            ],
+            answer: 2
+          },
+          {
+            question: 'Which of the following correctly starts a single-line comment in C?',
+            options: [
+              '<!-- this is a comment -->',
+              '# this is a comment',
+              '// this is a comment',
+              '** this is a comment'
+            ],
+            answer: 2
+          },
+          {
+            question: 'You write /* start /* nested */ end */ in your C code. What happens?',
+            options: [
+              'Both comments are ignored correctly',
+              'The compiler ignores everything from /* start to end */',
+              'The comment ends at the first */ — leaving "end */" as code, causing an error',
+              'The compiler ignores the inner comment but keeps the outer one'
+            ],
+            answer: 2
+          }
+        ]
+      }
+    ]
   },
 
   // ============================
