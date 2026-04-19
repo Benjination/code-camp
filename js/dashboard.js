@@ -26,15 +26,16 @@ function initDashboard(user) {
   document.getElementById('welcomeHeading').textContent  = 'Welcome back, ' + displayName;
   document.title = 'Trail — Code Camp';
 
-  // Load progress from Firestore then render
-  loadUserProgress(user.uid)
-    .then(function (progress) {
-      renderTrail(progress);
+  // Load progress + badges in parallel then render
+  Promise.all([loadUserProgress(user.uid), loadUserBadges(user.uid)])
+    .then(function (results) {
+      renderTrail(results[0]);
+      renderBadgeCase(results[1]);
     })
     .catch(function (err) {
-      console.error('Failed to load progress:', err);
-      // Render trail without progress (all locked except first)
+      console.error('Failed to load data:', err);
       renderTrail({});
+      renderBadgeCase({});
     });
 }
 
@@ -224,6 +225,35 @@ function updateProgressBar(completed, total) {
   fill.style.width = pct + '%';
   bar.setAttribute('aria-valuenow', pct);
   count.textContent = completed + ' of ' + total + ' lessons';
+}
+
+// ---- Badge Case ----
+
+/**
+ * Render the badge case on the dashboard.
+ * Shows earned badges in colour, locked known badges in greyscale,
+ * and fills any remaining slots to a minimum of 6 with empty placeholders.
+ * @param {object} earned — { badgeId: true }
+ */
+function renderBadgeCase(earned) {
+  var container = document.getElementById('badgeCase');
+  var html = '';
+
+  BADGES.forEach(function (badge) {
+    if (earned[badge.id]) {
+      html += '<div class="badge-slot badge-slot-earned" title="' + badge.name + '">' +
+        '<img src="' + badge.image + '" alt="' + badge.name + '" class="badge-img">' +
+        '<div class="badge-slot-name">' + badge.name + '</div>' +
+        '</div>';
+    } else {
+      html += '<div class="badge-slot badge-slot-locked" title="' + badge.desc + '">' +
+        '<img src="' + badge.image + '" alt="" class="badge-img badge-img-locked">' +
+        '<div class="badge-slot-name badge-slot-name-locked">' + badge.name + '</div>' +
+        '</div>';
+    }
+  });
+
+  container.innerHTML = html;
 }
 
 // ---- Utility ----

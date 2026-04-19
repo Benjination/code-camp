@@ -36,6 +36,8 @@ sidebarOverlay.addEventListener('click', function () {
 // ---- Init ----
 
 function initLesson(user) {
+  window._currentUid = user.uid;
+
   const params   = new URLSearchParams(window.location.search);
   const lessonId = params.get('id') || LESSONS[0].id;
   const lesson   = getLessonById(lessonId);
@@ -49,9 +51,12 @@ function initLesson(user) {
   document.title = lesson.title + ' — Code Camp';
 
   // Load progress then render
-  loadUserProgress(user.uid)
-    .then(function (progress) {
+  Promise.all([loadUserProgress(user.uid), loadUserBadges(user.uid)])
+    .then(function (results) {
+      var progress = results[0];
+      var badges   = results[1];
       renderSidebar(lessonId, progress);
+      renderSidebarBadges(badges);
       renderLessonContent(lesson);
       renderNavBar(lesson, progress);
       initCompleteButton(user.uid, lessonId, progress);
@@ -59,6 +64,7 @@ function initLesson(user) {
     .catch(function (err) {
       console.error('Failed to load progress:', err);
       renderSidebar(lessonId, {});
+      renderSidebarBadges({});
       renderLessonContent(lesson);
       renderNavBar(lesson, {});
       initCompleteButton(user.uid, lessonId, {});
@@ -82,6 +88,66 @@ function loadUserProgress(uid) {
       });
       return progress;
     });
+}
+
+// ---- Sidebar badges strip ----
+
+function renderSidebarBadges(earned) {
+  var container = document.getElementById('sidebarBadges');
+  if (!container) { return; }
+
+  var earnedBadges = BADGES.filter(function (b) { return earned[b.id]; });
+  if (!earnedBadges.length) {
+    container.innerHTML = '<div class="sidebar-badges-empty">No badges yet — keep hiking!</div>';
+    return;
+  }
+
+  var html = earnedBadges.map(function (b) {
+    return '<div class="sidebar-badge-item" title="' + b.name + '">' +
+      '<img src="' + b.image + '" alt="' + b.name + '" class="sidebar-badge-img">' +
+      '</div>';
+  }).join('');
+
+  container.innerHTML = '<div class="sidebar-badge-row">' + html + '</div>';
+}
+
+// ---- Badge earning ----
+
+function awardBadge(uid, badgeId) {
+  if (!uid || !badgeId) { return; }
+  saveBadge(uid, badgeId)
+    .then(function () { showBadgeToast(badgeId); })
+    .catch(function (err) { console.error('Failed to save badge:', err); });
+}
+
+function showBadgeToast(badgeId) {
+  var badge = getBadgeById(badgeId);
+  if (!badge) { return; }
+
+  var toast = document.createElement('div');
+  toast.className = 'badge-toast';
+  toast.innerHTML =
+    '<img src="' + badge.image + '" alt="" class="badge-toast-img">' +
+    '<div class="badge-toast-text">' +
+      '<div class="badge-toast-label">Badge Earned!</div>' +
+      '<div class="badge-toast-name">' + badge.name + '</div>' +
+    '</div>';
+  document.body.appendChild(toast);
+
+  // Trigger entrance
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      toast.classList.add('badge-toast-show');
+    });
+  });
+
+  // Auto-dismiss after 4 s
+  setTimeout(function () {
+    toast.classList.remove('badge-toast-show');
+    setTimeout(function () {
+      if (toast.parentNode) { toast.parentNode.removeChild(toast); }
+    }, 400);
+  }, 4000);
 }
 
 // ---- Sidebar ----
@@ -402,6 +468,11 @@ function handleVerifyClick(e) {
     resultEl.className   = 'assignment-result assignment-result-pass';
     resultEl.textContent = 'All checks passed! You can now mark this lesson complete.';
     window._lessonAssignmentPassed = true;
+
+    // Award Backpack badge immediately when all checks pass
+    if (window._currentUid) {
+      awardBadge(window._currentUid, 'backpack');
+    }
   } else {
     resultEl.className   = 'assignment-result assignment-result-fail';
     resultEl.textContent = 'Some checks did not pass. Review the items above and try again.';
@@ -494,6 +565,11 @@ function handleQuizOptionClick(e) {
     scoreEl.textContent = msg;
     scoreEl.className = 'mq-score ' + (correctCount === total ? 'mq-score-perfect' : '');
     scoreEl.style.display = 'block';
+
+    // Award Lantern badge for finishing the practice questions
+    if (window._currentUid) {
+      awardBadge(window._currentUid, 'lantern');
+    }
   }
 }
 

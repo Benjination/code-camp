@@ -749,6 +749,193 @@ code {
   white-space: nowrap;
 }
 
+/* ---- Badge Case (Dashboard) ---- */
+
+.badge-case-section {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-xl) 0;
+}
+
+.badge-case-title {
+  font-size: 1.5rem;
+  font-family: var(--font-display);
+  color: var(--bark);
+  margin-bottom: var(--space-lg);
+}
+
+.badge-case-loading {
+  color: var(--log-mid);
+  font-size: 0.9rem;
+  padding: var(--space-md) 0;
+}
+
+.badge-case {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: var(--space-lg);
+  background: var(--pine);
+  border: 2px solid var(--bark);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-sm);
+  /* Ensure at least 6 slots on wide screens */
+  min-height: 170px;
+}
+
+.badge-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.badge-slot-earned .badge-img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 8px rgba(232, 114, 12, 0.45));
+  transition: transform 0.2s;
+}
+
+.badge-slot-earned .badge-img:hover {
+  transform: scale(1.08);
+}
+
+.badge-slot-locked .badge-img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  filter: grayscale(1) brightness(0.45);
+}
+
+.badge-slot-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--parchment);
+  letter-spacing: 0.03em;
+}
+
+.badge-slot-name-locked {
+  color: var(--ash);
+  opacity: 0.5;
+}
+
+.badge-slot-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 2px dashed rgba(255,255,255,0.1);
+  margin: 0 auto;
+}
+
+.badge-empty-icon {
+  font-size: 1.5rem;
+  color: rgba(255,255,255,0.12);
+  font-family: var(--font-display);
+  line-height: 1;
+}
+
+/* ---- Sidebar Badges Strip (Lesson page) ---- */
+
+.sidebar-badges {
+  border-top: 1px solid rgba(255,255,255,0.07);
+  padding: var(--space-md) var(--space-lg);
+  margin-top: auto;
+}
+
+.sidebar-badges-empty {
+  font-size: 0.75rem;
+  color: var(--ash);
+  opacity: 0.5;
+  font-style: italic;
+}
+
+.sidebar-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.sidebar-badge-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar-badge-img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 4px rgba(232, 114, 12, 0.35));
+  transition: transform 0.2s;
+}
+
+.sidebar-badge-img:hover {
+  transform: scale(1.15);
+}
+
+/* ---- Badge Earned Toast ---- */
+
+.badge-toast {
+  position: fixed;
+  bottom: 1.75rem;
+  right: 1.75rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  background: var(--pine);
+  border: 2px solid var(--ember);
+  border-radius: var(--radius-lg);
+  padding: 0.75rem 1.1rem 0.75rem 0.85rem;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+  z-index: 9999;
+  opacity: 0;
+  transform: translateY(1rem);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  pointer-events: none;
+  max-width: 260px;
+}
+
+.badge-toast.badge-toast-show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.badge-toast-img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(232,114,12,0.5));
+}
+
+.badge-toast-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.badge-toast-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ember);
+}
+
+.badge-toast-name {
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: var(--font-display);
+  color: var(--parchment);
+}
+
 /* Trail Map */
 .trail-section {
   max-width: var(--max-width);
