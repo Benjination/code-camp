@@ -33,7 +33,12 @@ function TerminalInstance(config, containerId) {
 
   // Events
   this.inputEl.addEventListener('keydown', function (e) { self._onKeyDown(e); });
-  this.el.addEventListener('click', function () { self.inputEl.focus(); });
+  this.el.addEventListener('click', function () {
+    // Only steal focus back to the command input when nano is not open
+    if (self.nanoWrap.style.display === 'none' || self.nanoWrap.style.display === '') {
+      self.inputEl.focus();
+    }
+  });
 
   // Initial output
   this._print('Type <strong>help</strong> to see available commands.');
@@ -164,10 +169,61 @@ TerminalInstance.prototype._esc = function (str) {
     .replace(/"/g, '&quot;');
 };
 
+// ── Tab completion ────────────────────────────────────────────────────────────
+
+TerminalInstance.prototype._doTabComplete = function () {
+  var val   = this.inputEl.value;
+  var parts = val.split(' ');
+  var frag  = parts[parts.length - 1];  // the word being typed
+
+  // Collect candidates: files and dirs in cwd
+  var children = this._listDir(this.cwd);
+  var names    = children.map(function (c) {
+    return c.type === 'dir' ? c.name + '/' : c.name;
+  });
+
+  // Filter to names that start with the fragment
+  var matches = names.filter(function (n) {
+    return n.indexOf(frag) === 0;
+  });
+
+  if (matches.length === 0) {
+    // No match — do nothing (no bell needed)
+    return;
+  }
+
+  if (matches.length === 1) {
+    // Unique match — complete it
+    parts[parts.length - 1] = matches[0];
+    this.inputEl.value = parts.join(' ');
+  } else {
+    // Multiple matches — find common prefix and show options
+    var common = matches[0];
+    for (var i = 1; i < matches.length; i++) {
+      var m = matches[i];
+      var j = 0;
+      while (j < common.length && j < m.length && common[j] === m[j]) j++;
+      common = common.slice(0, j);
+    }
+    if (common.length > frag.length) {
+      // Complete up to the common prefix
+      parts[parts.length - 1] = common;
+      this.inputEl.value = parts.join(' ');
+    } else {
+      // Already at common prefix — print the options
+      this._print(matches.join('  '));
+      this._updatePrompt();
+    }
+  }
+};
+
 // ── Input handling ────────────────────────────────────────────────────────────
 
 TerminalInstance.prototype._onKeyDown = function (e) {
-  if (e.key === 'Enter') {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    this._doTabComplete();
+  } else if (e.key === 'Enter') {
     var cmd = this.inputEl.value.trim();
     this.inputEl.value = '';
     if (cmd) {
@@ -232,7 +288,7 @@ TerminalInstance.prototype._cmdHelp = function () {
     '  <span class="t-cmd">touch &lt;file&gt;</span>    Create a new empty file',
     '  <span class="t-cmd">nano &lt;file&gt;</span>     Open a file in the editor',
     '  <span class="t-cmd">rm &lt;file&gt;</span>       Delete a file',
-    '  <span class="t-cmd">gcc &lt;file.c&gt;</span>    Compile a C source file',
+    '  <span class="t-cmd">gcc &lt;file.c&gt;</span>    Compile a C source file (add -o name, -c, -Wall)',
     '  <span class="t-cmd">./a.out</span>          Run the compiled program',
     '  <span class="t-cmd">clear</span>            Clear the terminal',
     '  <span class="t-cmd">help</span>             Show this list',
@@ -257,7 +313,9 @@ TerminalInstance.prototype._cmdLs = function (target) {
   var html = children.map(function (c) {
     return c.type === 'dir'
       ? '<span class="t-dir">' + c.name + '/</span>'
-      : (c.name.slice(-2) === '.c' ? '<span class="t-src">' + c.name + '</span>' : c.name);
+      : (c.name.slice(-2) === '.c' ? '<span class="t-src">' + c.name + '</span>'
+        : c.name.slice(-2) === '.o' ? '<span class="t-muted">' + c.name + '</span>'
+        : c.name);
   }).join('  ');
 
   this._print(html);
@@ -352,13 +410,21 @@ TerminalInstance.prototype._cmdNano = function (name) {
   editor.value              = this.fs[path].content;
   this.nanoWrap.style.display = 'block';
   this._nanoCurrentPath = path;
+  // Stop clicks inside nano from bubbling to the terminal's focus-input handler
+  this.nanoWrap.onclick = function (e) { e.stopPropagation(); };
   editor.focus();
 
-  // Ctrl+X or Cmd+S to save
+  // Ctrl+X or Cmd+S to save; Tab to indent
   editor.onkeydown = function (e) {
     if ((e.ctrlKey && e.key === 'x') || (e.metaKey && e.key === 's')) {
       e.preventDefault();
       self._nanoSave();
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      var start = editor.selectionStart;
+      var end   = editor.selectionEnd;
+      editor.value = editor.value.slice(0, start) + '    ' + editor.value.slice(end);
+      editor.selectionStart = editor.selectionEnd = start + 4;
     }
   };
 
@@ -379,12 +445,18 @@ TerminalInstance.prototype._nanoSave = function () {
 };
 
 TerminalInstance.prototype._cmdGcc = function (args) {
-  var self     = this;
-  var filename = null;
+  var self       = this;
+  var filename   = null;
+  var outputName = null;
+  var flagC      = false;   // -c  → compile to object file only
+  var flagWall   = false;   // -Wall → show all warnings (no-op here, already verbose)
 
-  args.forEach(function (a) {
-    if (a.slice(-2) === '.c') filename = a;
-  });
+  for (var i = 0; i < args.length; i++) {
+    if (args[i] === '-c')    { flagC = true; }
+    else if (args[i] === '-Wall') { flagWall = true; }
+    else if (args[i] === '-o') { outputName = args[i + 1]; i++; }
+    else if (args[i].slice(-2) === '.c') { filename = args[i]; }
+  }
 
   if (!filename) {
     this._print('<span class="t-err">gcc: no input files</span>');
@@ -411,9 +483,18 @@ TerminalInstance.prototype._cmdGcc = function (args) {
 
   if (lint.errors.length) return;
 
-  // Compilation succeeded — write a.out into cwd
-  this.fs[this.cwd + '/a.out'] = { type: 'file', content: code, executable: true };
-  this._print('<span class="t-ok">' + this._esc(filename) + ': compiled successfully. Run with ./a.out</span>');
+  if (flagC) {
+    // -c flag: produce a .o object file, not an executable
+    var objName = filename.replace(/\.c$/, '.o');
+    this.fs[this.cwd + '/' + objName] = { type: 'file', content: code, executable: false };
+    this._print('<span class="t-ok">' + this._esc(filename) + ': compiled to ' + this._esc(objName) + '</span>');
+  } else {
+    // Normal compile: produce executable
+    var exeName = outputName || 'a.out';
+    this.fs[this.cwd + '/' + exeName] = { type: 'file', content: code, executable: true };
+    var runHint = './' + exeName;
+    this._print('<span class="t-ok">' + this._esc(filename) + ': compiled successfully. Run with ' + this._esc(runHint) + '</span>');
+  }
 };
 
 TerminalInstance.prototype._gccLint = function (code, filename) {
@@ -453,17 +534,12 @@ TerminalInstance.prototype._gccLint = function (code, filename) {
 };
 
 TerminalInstance.prototype._cmdRun = function (name) {
-  var aoutPath = this.cwd + '/a.out';
+  var runPath = this.cwd + '/' + name;
+  var node    = this.fs[runPath];
 
-  if (name !== 'a.out') {
-    this._print('<span class="t-err">bash: ./' + this._esc(name) + ': No such file or executable</span>');
-    return;
-  }
-
-  var node = this.fs[aoutPath];
   if (!node || !node.executable) {
     this._print(
-      '<span class="t-err">bash: ./a.out: No such file or directory</span>' +
+      '<span class="t-err">bash: ./' + this._esc(name) + ': No such file or directory</span>' +
       '<br><span class="t-muted">Hint: run <strong>gcc yourfile.c</strong> first to compile.</span>'
     );
     return;
