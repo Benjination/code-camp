@@ -1022,7 +1022,198 @@ x = x + 1; <span class="code-comment">// offset by 1 because array indices start
     module:   2,
     order:    1,
     locked:   true,
-    sections: []
+    sections: [
+      {
+        type: 'text',
+        content: `
+          <h2>What Is a Variable?</h2>
+          <p>
+            A variable is a named location in memory that holds a value. When you
+            declare a variable in C, you are asking the operating system to set aside
+            a specific number of bytes in memory and give that spot a name so you can
+            refer to it in your code.
+          </p>
+          <p>
+            Every variable in C has two things that never change after it is declared:
+            its <strong>name</strong> and its <strong>type</strong>. The type tells the
+            compiler how many bytes to reserve and how to interpret the bits stored
+            there — as a whole number, a decimal, a character, or something else.
+          </p>
+        `
+      },
+      {
+        type:    'callout',
+        style:   'fire',
+        label:   'Campfire Note',
+        content: 'Unlike Python or JavaScript, C requires you to declare a variable\'s type before you use it. The compiler needs to know the type at compile time — it will not figure it out for you at runtime.'
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>Declaring a Variable</h2>
+          <p>
+            A declaration follows this pattern:
+          </p>
+          <pre><code>type name;</code></pre>
+          <p>
+            You can also declare and <em>initialize</em> a variable in one line:
+          </p>
+          <pre><code>type name = value;</code></pre>
+          <p>
+            Here are the four most common types you will use in early C programs:
+          </p>
+          <ul>
+            <li><code>int</code> — a whole number (positive or negative). Usually 4 bytes.</li>
+            <li><code>float</code> — a decimal number, single precision. 4 bytes.</li>
+            <li><code>double</code> — a decimal number, double precision. 8 bytes.</li>
+            <li><code>char</code> — a single character, stored as an integer. 1 byte.</li>
+          </ul>
+        `
+      },
+      {
+        type:    'code',
+        lang:    'c',
+        label:   'variables.c',
+        content: `<span class="code-preproc">#include</span> <span class="code-string">&lt;stdio.h&gt;</span>
+
+<span class="code-keyword">int</span> <span class="code-function">main</span>() {
+    <span class="code-comment">// Declaration only — value is undefined until assigned</span>
+    <span class="code-keyword">int</span> age;
+    age = <span class="code-number">25</span>;
+
+    <span class="code-comment">// Declaration with initialization</span>
+    <span class="code-keyword">double</span> temperature = <span class="code-number">98.6</span>;
+    <span class="code-keyword">char</span>   grade       = <span class="code-string">'A'</span>;
+    <span class="code-keyword">int</span>    score       = <span class="code-number">0</span>;
+
+    <span class="code-function">printf</span>(<span class="code-string">"Age:         %d\\n"</span>, age);
+    <span class="code-function">printf</span>(<span class="code-string">"Temperature: %f\\n"</span>, temperature);
+    <span class="code-function">printf</span>(<span class="code-string">"Grade:       %c\\n"</span>, grade);
+    <span class="code-function">printf</span>(<span class="code-string">"Score:       %d\\n"</span>, score);
+
+    <span class="code-keyword">return</span> <span class="code-number">0</span>;
+}`
+      },
+      {
+        type:    'callout',
+        style:   'warning',
+        label:   'Watch Out',
+        content: 'An uninitialized variable in C does not start at zero. It contains whatever bytes happened to be sitting in that memory location. Always initialize your variables before reading them.'
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>Format Specifiers</h2>
+          <p>
+            When you use <code>printf</code> to print a variable, you need a
+            <strong>format specifier</strong> in your string — a placeholder that tells
+            <code>printf</code> what type of value to expect and how to display it.
+          </p>
+          <table style="width:100%; border-collapse:collapse; font-size:0.9rem; margin: 0.75rem 0;">
+            <thead>
+              <tr style="background:rgba(196,81,15,0.15); text-align:left;">
+                <th style="padding:0.5rem 0.75rem; border-bottom:1px solid var(--border-color);">Specifier</th>
+                <th style="padding:0.5rem 0.75rem; border-bottom:1px solid var(--border-color);">Type</th>
+                <th style="padding:0.5rem 0.75rem; border-bottom:1px solid var(--border-color);">Example output</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td style="padding:0.45rem 0.75rem;"><code>%d</code></td><td style="padding:0.45rem 0.75rem;"><code>int</code></td><td style="padding:0.45rem 0.75rem;"><code>42</code></td></tr>
+              <tr style="background:rgba(255,255,255,0.03);"><td style="padding:0.45rem 0.75rem;"><code>%f</code></td><td style="padding:0.45rem 0.75rem;"><code>float</code> / <code>double</code></td><td style="padding:0.45rem 0.75rem;"><code>3.140000</code></td></tr>
+              <tr><td style="padding:0.45rem 0.75rem;"><code>%c</code></td><td style="padding:0.45rem 0.75rem;"><code>char</code></td><td style="padding:0.45rem 0.75rem;"><code>A</code></td></tr>
+              <tr style="background:rgba(255,255,255,0.03);"><td style="padding:0.45rem 0.75rem;"><code>%s</code></td><td style="padding:0.45rem 0.75rem;">string (char array)</td><td style="padding:0.45rem 0.75rem;"><code>hello</code></td></tr>
+              <tr><td style="padding:0.45rem 0.75rem;"><code>%lf</code></td><td style="padding:0.45rem 0.75rem;"><code>double</code> (with <code>scanf</code>)</td><td style="padding:0.45rem 0.75rem;">—</td></tr>
+            </tbody>
+          </table>
+          <p>
+            Using the wrong specifier for a type is <strong>undefined behavior</strong>
+            in C — the program may print garbage, crash, or silently corrupt memory.
+            Match your specifiers carefully.
+          </p>
+        `
+      },
+      {
+        type:     'checkpoint',
+        question: 'What format specifier is used to print an int with printf?',
+        options:  ['%f', '%c', '%d', '%s'],
+        answer:   2
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>Naming Rules</h2>
+          <p>Variable names in C must follow these rules:</p>
+          <ul>
+            <li>Can contain letters, digits, and underscores only.</li>
+            <li>Must <strong>start</strong> with a letter or underscore — not a digit.</li>
+            <li>Are <strong>case-sensitive</strong>: <code>Score</code> and <code>score</code> are different variables.</li>
+            <li>Cannot be a reserved keyword such as <code>int</code>, <code>return</code>, or <code>while</code>.</li>
+          </ul>
+          <p>
+            By convention, C programmers use <strong>snake_case</strong> for variable
+            names — all lowercase with underscores between words:
+            <code>player_score</code>, <code>total_count</code>, <code>max_temp</code>.
+          </p>
+        `
+      },
+      {
+        type:    'callout',
+        style:   'tip',
+        label:   'Trail Tip',
+        content: 'Choose names that describe what the variable holds. <code>x</code> tells you nothing; <code>player_health</code> tells you everything. Your future self will thank you.'
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>Constants with <code>const</code></h2>
+          <p>
+            If a value should never change after it is set, mark it with the
+            <code>const</code> keyword. The compiler will refuse to compile any line
+            that tries to modify it, catching accidental changes before they become
+            bugs.
+          </p>
+        `
+      },
+      {
+        type:    'code',
+        lang:    'c',
+        label:   'constants.c',
+        content: `<span class="code-keyword">const</span> <span class="code-keyword">double</span> PI        = <span class="code-number">3.14159</span>;
+<span class="code-keyword">const</span> <span class="code-keyword">int</span>    MAX_LIVES = <span class="code-number">3</span>;
+
+<span class="code-comment">// PI = 3.0;  &lt;-- compiler error: assignment of read-only variable</span>`
+      },
+      {
+        type:    'callout',
+        style:   'fire',
+        label:   'Campfire Note',
+        content: 'By convention, constant names are written in <strong>ALL_CAPS</strong> with underscores. This immediately signals to anyone reading the code that the value is fixed.'
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>Try It Yourself</h2>
+          <p>
+            Use the terminal below to practice declaring and printing variables.
+            Try creating an <code>int</code>, a <code>double</code>, and a
+            <code>char</code>, then print them with the correct format specifiers.
+          </p>
+        `
+      },
+      {
+        type:   'terminal',
+        config: {
+          startDir: '/home/camper',
+          files:    {}
+        }
+      },
+      {
+        type:     'checkpoint',
+        question: 'Which of these is a valid variable name in C?',
+        options:  ['2ndPlace', 'second-place', 'second_place', 'int'],
+        answer:   2
+      }
+    ]
   },
 
   {

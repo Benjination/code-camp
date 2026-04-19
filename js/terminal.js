@@ -607,25 +607,166 @@ TerminalInstance.prototype._cmdRun = function (name) {
 };
 
 TerminalInstance.prototype._simulateOutput = function (code) {
-  // Extract printf("...") string literals and simulate their output.
-  // Handles \n, \t, \\, \", and common format specifiers.
-  var output = '';
-  var re     = /printf\s*\(\s*"((?:[^"\\]|\\.)*)"/g;
-  var match;
+  // Parse variable declarations and assignments to substitute real values.
+  var vars = {};
 
-  while ((match = re.exec(code)) !== null) {
-    var str = match[1]
-      .replace(/\\n/g,  '\n')
-      .replace(/\\t/g,  '\t')
-      .replace(/\\r/g,  '')
-      .replace(/\\"/g,  '"')
-      .replace(/\\\\/g, '\\')
-      .replace(/%d|%i/g,  '0')
-      .replace(/%f|%lf/g, '0.000000')
-      .replace(/%s/g,     'string')
-      .replace(/%c/g,     'c')
-      .replace(/%p/g,     '0x0')
-      .replace(/%%/g,     '%');
+  // Declare with optional init: int / long / short / unsigned variants
+  code.replace(/(?:const\s+)?(?:(?:unsigned|signed)\s+)?(?:long\s+long|long\s+int|long|short\s+int|short|unsigned\s+int|unsigned|int)\s+(\w+)\s*(?:=\s*(-?[\d]+(?:[eE][+\-]?\d+)?))?\s*;/g, function (_, name, val) {
+    vars[name] = { type: 'int', value: val !== undefined ? Math.trunc(Number(val)) : 0 };
+  });
+  // float
+  code.replace(/(?:const\s+)?float\s+(\w+)\s*(?:=\s*(-?[\d.]+(?:[eE][+\-]?\d+)?))?\s*;/g, function (_, name, val) {
+    vars[name] = { type: 'float', value: val !== undefined ? Number(val) : 0 };
+  });
+  // double
+  code.replace(/(?:const\s+)?double\s+(\w+)\s*(?:=\s*(-?[\d.]+(?:[eE][+\-]?\d+)?))?\s*;/g, function (_, name, val) {
+    vars[name] = { type: 'double', value: val !== undefined ? Number(val) : 0 };
+  });
+  // char array / pointer string: char name[N] = "..." or char *name = "..."
+  code.replace(/(?:const\s+)?char\s+(\w+)\s*(?:\[\d*\]|\*)\s*=\s*"([^"]*)"\s*;/g, function (_, name, val) {
+    vars[name] = { type: 'string', value: val };
+  });
+  // char single character
+  code.replace(/(?:const\s+)?char\s+(\w+)\s*=\s*'(\\?.)';\s*/g, function (_, name, val) {
+    var ch = val === '\\n' ? '\n' : val === '\\t' ? '\t' : val === '\\\\' ? '\\' : val === "\\'" ? "'" : val;
+    vars[name] = { type: 'char', value: ch };
+  });
+  // Assignment-only (after a bare declaration): age = 43;
+  code.replace(/\b(\w+)\s*=\s*(-?[\d.]+(?:[eE][+\-]?\d+)?)\s*;/g, function (_, name, val) {
+    if (vars[name]) {
+      vars[name].value = vars[name].type === 'int' ? Math.trunc(Number(val)) : Number(val);
+    }
+  });
+
+  // Evaluate a printf argument: variable name, numeric/string/char literal, or simple a op b
+  function evalArg(arg) {
+    arg = arg.trim();
+    if (vars.hasOwnProperty(arg)) return vars[arg].value;
+    if (arg !== '' && !isNaN(arg)) return Number(arg);
+    var strLit = arg.match(/^"([^"]*)"$/);
+    if (strLit) return strLit[1];
+    var charLit = arg.match(/^'(\\?.)'$/);
+    if (charLit) {
+      var c = charLit[1];
+      if (c === '\\n') return 10; if (c === '\\t') return 9; if (c === '\\0') return 0;
+      return c.charCodeAt(0);
+    }
+    // Simple binary: a + b, a - b, a * b, a / b
+    var arith = arg.match(/^(\w+)\s*([\+\-\*\/\%])\s*(\w+)$/);
+    if (arith) {
+      var a = vars.hasOwnProperty(arith[1]) ? vars[arith[1]].value : Number(arith[1]);
+      var b = vars.hasOwnProperty(arith[3]) ? vars[arith[3]].value : Number(arith[3]);
+      switch (arith[2]) {
+        case '+': return a + b; case '-': return a - b;
+        case '*': return a * b; case '/': return a / b; case '%': return a % b;
+      }
+    }
+    return arg;
+  }
+
+  // Format a value according to a printf conversion character
+  function applySpec(spec, conv, val) {
+    var precMatch = spec.match(/\.(\d+)/);
+    var prec = precMatch ? parseInt(precMatch[1]) : 6;
+    switch (conv) {
+      case 'd': case 'i': return String(Math.trunc(Number(val)));
+      case 'u': return String((Math.trunc(Number(val)) >>> 0));
+      case 'o': return (Math.trunc(Number(val)) >>> 0).toString(8);
+      case 'x': return (Math.trunc(Number(val)) >>> 0).toString(16);
+      case 'X': return (Math.trunc(Number(val)) >>> 0).toString(16).toUpperCase();
+      case 'f': case 'F': return Number(val).toFixed(prec);
+      case 'e': return Number(val).toExponential(prec);
+      case 'E': return Number(val).toExponential(prec).toUpperCase();
+      case 'g': case 'G': {
+        var n = Number(val), sigFigs = prec || 6;
+        var r = parseFloat(n.toPrecision(sigFigs)).toString();
+        return conv === 'G' ? r.toUpperCase() : r;
+      }
+      case 'c': {
+        var n = Number(val);
+        return isNaN(n) ? String(val).charAt(0) : String.fromCharCode(n);
+      }
+      case 's': return String(val);
+      case 'p': return '0x' + (Math.abs(Math.trunc(Number(val))) >>> 0).toString(16);
+      default:  return spec;
+    }
+  }
+
+  // Walk the code character-by-character, find each printf call, extract format
+  // string and arguments, then simulate output.
+  var output = '';
+  var i = 0, len = code.length;
+
+  while (i < len) {
+    var pIdx = code.indexOf('printf', i);
+    if (pIdx === -1) break;
+    // Skip if identifier character precedes (e.g. "fprintf")
+    if (pIdx > 0 && /\w/.test(code[pIdx - 1])) { i = pIdx + 6; continue; }
+
+    var paren = code.indexOf('(', pIdx + 6);
+    if (paren === -1) break;
+    var j = paren + 1;
+    while (j < len && /\s/.test(code[j])) j++;  // skip whitespace
+
+    if (code[j] !== '"') { i = pIdx + 6; continue; }  // no format string literal
+
+    // Parse format string (respecting escape sequences)
+    var fmtStart = j + 1, fmtEnd = fmtStart;
+    while (fmtEnd < len) {
+      if (code[fmtEnd] === '\\') { fmtEnd += 2; continue; }
+      if (code[fmtEnd] === '"') break;
+      fmtEnd++;
+    }
+    var fmt = code.slice(fmtStart, fmtEnd);
+    j = fmtEnd + 1; // past closing quote
+
+    // Collect raw argument text until the matching closing paren
+    var depth = 1, argsRaw = '';
+    while (j < len && depth > 0) {
+      var ch = code[j];
+      if      (ch === '(') { depth++; argsRaw += ch; }
+      else if (ch === ')') { depth--; if (depth > 0) argsRaw += ch; }
+      else if (ch === '"') {
+        argsRaw += ch; j++;
+        while (j < len && code[j] !== '"') { if (code[j] === '\\') { argsRaw += code[j]; j++; } argsRaw += code[j]; j++; }
+        argsRaw += code[j]; // closing "
+      } else if (ch === "'") {
+        argsRaw += ch; j++;
+        while (j < len && code[j] !== "'") { if (code[j] === '\\') { argsRaw += code[j]; j++; } argsRaw += code[j]; j++; }
+        argsRaw += code[j]; // closing '
+      } else {
+        argsRaw += ch;
+      }
+      j++;
+    }
+    i = j;
+
+    // Split argsRaw into individual arguments (strip leading comma)
+    var args = [];
+    var argStr = argsRaw.replace(/^\s*,\s*/, '');
+    if (argStr.trim()) {
+      var current = '', d2 = 0;
+      for (var k = 0; k < argStr.length; k++) {
+        var c = argStr[k];
+        if (c === '(' || c === '[') d2++;
+        else if (c === ')' || c === ']') d2--;
+        else if (c === ',' && d2 === 0) { args.push(current.trim()); current = ''; continue; }
+        current += c;
+      }
+      if (current.trim()) args.push(current.trim());
+    }
+
+    // Replace format specifiers with evaluated argument values
+    var argIdx = 0;
+    var str = fmt.replace(/%[-+ #0]*\d*(?:\.\d+)?(?:hh|h|ll|l|L)?([diouxXeEfFgGcsp%])/g, function (spec, conv) {
+      if (conv === '%') return '%';
+      var arg = args[argIdx++];
+      if (arg === undefined) return spec;
+      return applySpec(spec, conv, evalArg(arg));
+    });
+
+    // Process escape sequences in format string
+    str = str.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\r/g, '').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
     output += str;
   }
 
