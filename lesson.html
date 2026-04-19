@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson — Code Camp</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rye&family=Nunito:wght@400;600;700&family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="lesson-page">
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div style="display:flex; align-items:center; gap: 0.5rem;">
+        <!-- Mobile sidebar toggle -->
+        <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle lesson list">&#9776;</button>
+        <a href="index.html" class="logo">
+          <img src="images/Campfire.png" alt="" class="logo-icon">
+          <span class="logo-text">Code Camp</span>
+        </a>
+      </div>
+      <div class="header-nav">
+        <a href="dashboard.html" class="btn btn-ghost">Back to Trail</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile sidebar overlay -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- ===================== LESSON LAYOUT ===================== -->
+  <div class="lesson-layout">
+
+    <!-- Sidebar -->
+    <aside class="lesson-sidebar" id="lessonSidebar">
+      <div class="sidebar-header">
+        <img src="images/Lantern.png" alt="">
+        <span class="sidebar-header-text">The Trail</span>
+      </div>
+      <!-- Sidebar lesson list injected by lesson.js -->
+      <div id="sidebarLessonList"></div>
+    </aside>
+
+    <!-- Main content area -->
+    <div class="lesson-main">
+
+      <!-- Lesson content injected by lesson.js -->
+      <div class="lesson-content" id="lessonContent">
+        <div class="loading-spinner">
+          <div class="spinner"></div>
+          Loading lesson...
+        </div>
+      </div>
+
+      <!-- Bottom navigation bar -->
+      <nav class="lesson-nav-bar" id="lessonNavBar">
+        <div class="lesson-nav-prev" id="prevLessonWrap">
+          <!-- injected by lesson.js -->
+        </div>
+        <div style="display:flex; gap: 0.75rem; align-items: center;">
+          <button class="btn btn-success" id="completeBtn">Mark Complete</button>
+          <div id="nextLessonWrap">
+            <!-- injected by lesson.js -->
+          </div>
+        </div>
+      </nav>
+
+    </div>
+  </div>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+  <!-- App scripts -->
+  <script src="js/firebase-config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/lessons-data.js"></script>
+  <script src="js/lesson.js"></script>
+
+</body>
+</html>

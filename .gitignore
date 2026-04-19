@@ -1,0 +1,29 @@
+# ---- macOS ----
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# ---- Credentials / secrets ----
+*.txt
+.env
+.env.*
+serviceAccountKey.json
+firebase-adminsdk*.json
+
+# ---- Node (if a build step is ever added) ----
+node_modules/
+npm-debug.log*
+yarn-error.log*
+package-lock.json
+
+# ---- Build output ----
+dist/
+build/
+out/
+
+# ---- Editor artifacts ----
+.vscode/settings.json
+.idea/
+*.suo
+*.user

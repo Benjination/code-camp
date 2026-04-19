@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Code Camp — Learn C Programming</title>
+  <meta name="description" content="A campfire approach to learning the C programming language. Structured modules, guided lessons, and real code examples.">
+
+  <!-- Open Graph (Facebook, iMessage, Discord, Slack, etc.) -->
+  <meta property="og:type"        content="website">
+  <meta property="og:url"         content="https://benjination.github.io/code-camp/">
+  <meta property="og:title"       content="Code Camp — Learn C Programming">
+  <meta property="og:description" content="A campfire approach to learning the C programming language. Structured modules, guided lessons, and real code examples.">
+  <meta property="og:image"       content="https://benjination.github.io/code-camp/images/Backpack.png">
+  <meta property="og:image:alt"   content="Code Camp backpack">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card"        content="summary_large_image">
+  <meta name="twitter:title"       content="Code Camp — Learn C Programming">
+  <meta name="twitter:description" content="A campfire approach to learning the C programming language. Structured modules, guided lessons, and real code examples.">
+  <meta name="twitter:image"       content="https://benjination.github.io/code-camp/images/Backpack.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rye&family=Nunito:wght@400;600;700&family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="landing-page">
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">
+        <img src="images/Campfire.png" alt="" class="logo-icon">
+        <span class="logo-text">Code Camp</span>
+      </a>
+      <nav class="header-nav">
+        <button class="btn btn-ghost" id="showLoginBtn">Sign In</button>
+        <button class="btn btn-primary" id="showSignupBtn">Join Camp</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero">
+    <div class="hero-content">
+      <div class="hero-text">
+        <h1 class="hero-title">
+          Learn C Programming
+          <span class="hero-subtitle-accent">Around the Campfire</span>
+        </h1>
+        <p class="hero-desc">
+          Master the fundamentals of C — one lesson at a time — in a guided,
+          hands-on trail through one of programming's most powerful languages.
+        </p>
+        <div class="hero-actions">
+          <button class="btn btn-primary btn-large" id="heroSignupBtn">Start Your Journey</button>
+          <button class="btn btn-ghost" id="heroLoginBtn">Sign In</button>
+        </div>
+      </div>
+      <div class="hero-image">
+        <img src="images/TotemBearTent.png" alt="Code Camp scene" class="hero-scene">
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== FEATURES ===================== -->
+  <section class="features">
+    <div class="container">
+      <h2 class="section-title">Set Up Camp. Start Learning.</h2>
+      <div class="features-grid">
+
+        <div class="feature-card">
+          <img src="images/Backpack.png" alt="" class="feature-icon">
+          <h3>Structured Modules</h3>
+          <p>
+            Lessons organized like a trail — each one building on the last,
+            from variables and types all the way to pointers and memory.
+          </p>
+        </div>
+
+        <div class="feature-card">
+          <img src="images/Lantern.png" alt="" class="feature-icon">
+          <h3>Guided Learning</h3>
+          <p>
+            Clear explanations with real C code examples and campfire-side
+            notes that light the way, even when the material gets dense.
+          </p>
+        </div>
+
+        <div class="feature-card">
+          <img src="images/TallTent.png" alt="" class="feature-icon">
+          <h3>Track Your Progress</h3>
+          <p>
+            Your campsite grows as you complete lessons. Log in from any
+            device to pick up exactly where you left off.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== AUTH MODAL ===================== -->
+  <div class="modal-overlay" id="authModal" role="dialog" aria-modal="true" aria-label="Sign in or join">
+    <div class="modal">
+      <button class="modal-close" id="closeModal" aria-label="Close">&times;</button>
+
+      <!-- Login Panel -->
+      <div class="auth-panel" id="loginPanel">
+        <div class="modal-header">
+          <img src="images/Campfire.png" alt="" class="modal-icon">
+          <h2>Welcome Back</h2>
+          <p>Sign in to your campsite</p>
+        </div>
+        <form id="loginForm" class="auth-form" novalidate>
+          <div class="form-group">
+            <label for="loginEmail">Email</label>
+            <input type="email" id="loginEmail" placeholder="your@email.com" autocomplete="email" required>
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" required>
+          </div>
+          <div class="form-error" id="loginError" role="alert"></div>
+          <button type="submit" class="btn btn-primary btn-full" id="loginSubmitBtn">Sign In</button>
+        </form>
+        <p class="auth-switch">
+          New here?
+          <button class="link-btn" id="switchToSignup">Create an account</button>
+        </p>
+      </div>
+
+      <!-- Signup Panel -->
+      <div class="auth-panel hidden" id="signupPanel">
+        <div class="modal-header">
+          <img src="images/Bear.png" alt="" class="modal-icon">
+          <h2>Join Code Camp</h2>
+          <p>Create your free account to get started</p>
+        </div>
+        <form id="signupForm" class="auth-form" novalidate>
+          <div class="form-group">
+            <label for="signupName">Trail Name</label>
+            <input type="text" id="signupName" placeholder="What should we call you?" autocomplete="nickname" required>
+          </div>
+          <div class="form-group">
+            <label for="signupEmail">Email</label>
+            <input type="email" id="signupEmail" placeholder="your@email.com" autocomplete="email" required>
+          </div>
+          <div class="form-group">
+            <label for="signupPassword">Password</label>
+            <input type="password" id="signupPassword" placeholder="At least 6 characters" autocomplete="new-password" minlength="6" required>
+          </div>
+          <div class="form-error" id="signupError" role="alert"></div>
+          <button type="submit" class="btn btn-primary btn-full" id="signupSubmitBtn">Join Camp</button>
+        </form>
+        <p class="auth-switch">
+          Already a camper?
+          <button class="link-btn" id="switchToLogin">Sign in</button>
+        </p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <img src="images/Campfire.png" alt="" class="footer-icon">
+          <span>Code Camp</span>
+        </div>
+        <p class="footer-text">A campfire approach to learning C programming.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+  <!-- App scripts -->
+  <script src="js/firebase-config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/index.js"></script>
+
+</body>
+</html>
