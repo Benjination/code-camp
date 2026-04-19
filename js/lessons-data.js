@@ -179,7 +179,156 @@ gcc hello.c -o hello
     module:   1,
     order:    2,
     locked:   true,
-    sections: []
+    sections: [
+      {
+        type: 'text',
+        content: `
+          <h2>The Hello, World! Tradition</h2>
+          <p>
+            By convention, the first program anyone writes in a new language prints
+            <em>"Hello, World!"</em> to the screen. It's a simple program, but writing
+            it yourself — from an empty file to a running binary — teaches you the
+            entire toolchain in one go.
+          </p>
+          <p>
+            Here is what a Hello, World! program looks like in C. Every line serves a
+            specific purpose. Let's break it down.
+          </p>
+        `
+      },
+      {
+        type:    'code',
+        lang:    'c',
+        label:   'hello.c',
+        content: `<span class="code-preproc">#include</span> <span class="code-string">&lt;stdio.h&gt;</span>
+
+<span class="code-keyword">int</span> <span class="code-function">main</span>() {
+    <span class="code-function">printf</span>(<span class="code-string">"Hello, World!\\n"</span>);
+    <span class="code-keyword">return</span> <span class="code-number">0</span>;
+}`
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>Line by Line</h2>
+
+          <p><strong><code>#include &lt;stdio.h&gt;</code></strong></p>
+          <p>
+            This is a <em>preprocessor directive</em>. It tells the compiler to include
+            the Standard Input/Output library before compiling. Without it, functions
+            like <code>printf</code> are unknown to the compiler.
+            The <code>#</code> at the start means this line is processed before the rest
+            of your code.
+          </p>
+
+          <p><strong><code>int main() { ... }</code></strong></p>
+          <p>
+            Every C program must have a function called <code>main</code>. This is the
+            <em>entry point</em> — the very first code that runs when your program
+            starts. The <code>int</code> before it means the function will return an
+            integer when it's done. The curly braces <code>{ }</code> wrap all the
+            code that belongs inside <code>main</code>.
+          </p>
+
+          <p><strong><code>printf("Hello, World!\\n");</code></strong></p>
+          <p>
+            <code>printf</code> stands for <em>print formatted</em>. It outputs text
+            to the terminal. The text lives inside double quotes. The <code>\\n</code>
+            at the end is an <em>escape sequence</em> — it means "newline", moving the
+            cursor to the next line after printing.
+          </p>
+
+          <p><strong><code>return 0;</code></strong></p>
+          <p>
+            This sends the integer <code>0</code> back to the operating system when
+            <code>main</code> finishes. By convention, returning <code>0</code> means
+            the program ran successfully. Any non-zero value signals an error.
+          </p>
+        `
+      },
+      {
+        type:    'callout',
+        style:   'warning',
+        label:   'Watch Out',
+        content: 'Every statement in C ends with a semicolon <code>;</code>. Forgetting one is one of the most common beginner mistakes. The compiler will stop and show an error.'
+      },
+      {
+        type:    'callout',
+        style:   'tip',
+        label:   'Trail Tip',
+        content: 'The <code>\\n</code> inside a string literal is an <em>escape sequence</em>. The backslash signals that the next character has a special meaning. <code>\\n</code> = newline, <code>\\t</code> = tab, <code>\\\\</code> = a literal backslash.'
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>Compiling and Running</h2>
+          <p>
+            Writing code is only half the job. C is a <em>compiled</em> language — your
+            source code must be translated into machine code before the computer can
+            run it. The compiler you'll use is <strong>GCC</strong>.
+          </p>
+          <p>
+            The process looks like this:
+          </p>
+        `
+      },
+      {
+        type:    'code',
+        lang:    'bash',
+        label:   'Terminal',
+        content: `<span class="code-comment"># Step 1: Create your source file</span>
+touch hello.c
+
+<span class="code-comment"># Step 2: Open it and write your code</span>
+nano hello.c
+
+<span class="code-comment"># Step 3: Compile it</span>
+gcc hello.c
+
+<span class="code-comment"># Step 4: Run the output binary</span>
+./a.out`
+      },
+      {
+        type:    'callout',
+        style:   'fire',
+        label:   'Campfire Note',
+        content: 'When you run <code>gcc hello.c</code> without any extra flags, GCC creates an output file called <code>a.out</code> by default. That\'s the compiled program. <code>./a.out</code> means "run the file named a.out in the current directory".'
+      },
+      {
+        type:     'checkpoint',
+        question: 'What does the \\n inside a printf string literal do?',
+        options:  [
+          'Prints the letter n',
+          'Ends the program',
+          'Moves the cursor to the next line',
+          'Includes the stdio library'
+        ],
+        answer: 2
+      },
+      {
+        type: 'text',
+        content: `
+          <h2>Your Turn — Write It Yourself</h2>
+          <p>
+            Use the terminal below to write, compile, and run your first C program.
+            Follow these steps:
+          </p>
+          <ol>
+            <li>Run <code>touch hello.c</code> to create the file.</li>
+            <li>Run <code>nano hello.c</code> to open the editor. Type your program, then click <strong>Write Out &amp; Close</strong> (or press <kbd>Ctrl+X</kbd>).</li>
+            <li>Run <code>gcc hello.c</code> to compile.</li>
+            <li>Run <code>./a.out</code> to see your program run.</li>
+          </ol>
+        `
+      },
+      {
+        type:   'terminal',
+        config: {
+          startDir: '/home/camper',
+          files:    {}
+        }
+      }
+    ]
   },
 
   {

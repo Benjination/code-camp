@@ -160,11 +160,11 @@ function buildTrailNode(lesson, status, side, progress) {
   const markerImg = document.createElement('img');
   markerImg.alt = '';
   if (status === 'completed') {
-    markerImg.src = 'images/Campfire.png';
+    markerImg.src = 'images/Campfire.webp';
   } else if (status === 'available') {
-    markerImg.src = 'images/TallTent.png';
+    markerImg.src = 'images/TallTent.webp';
   } else {
-    markerImg.src = 'images/Bedroll.png';
+    markerImg.src = 'images/Bedroll.webp';
   }
   marker.appendChild(markerImg);
   markerWrap.appendChild(marker);

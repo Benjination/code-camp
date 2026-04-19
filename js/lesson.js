@@ -157,7 +157,7 @@ function renderLessonContent(lesson) {
     html += `
       <div class="lesson-section">
         <div class="callout callout-fire">
-          <img src="images/Campfire.png" alt="" class="callout-icon-img">
+          <img src="images/Campfire.webp" alt="" class="callout-icon-img">
           <div class="callout-body">
             <div class="callout-label">Coming Soon</div>
             <p>This lesson is being written. Check back soon.</p>
@@ -174,6 +174,16 @@ function renderLessonContent(lesson) {
   }
 
   container.innerHTML = html;
+
+  // Initialise any terminal components
+  container.querySelectorAll('.mock-terminal-wrap').forEach(function (el) {
+    try {
+      var cfg = JSON.parse(el.dataset.termcfg || '{}');
+      new TerminalInstance(cfg, el.id);
+    } catch (err) {
+      console.error('Terminal init error:', err);
+    }
+  });
 
   // Wire up checkpoint buttons
   container.querySelectorAll('.checkpoint-option').forEach(function (btn) {
@@ -221,15 +231,21 @@ function renderSection(section) {
     case 'checkpoint':
       return renderCheckpoint(section);
 
+    case 'terminal': {
+      var tid = 'terminal-' + Math.random().toString(36).slice(2);
+      var cfg = JSON.stringify(section.config || {}).replace(/'/g, '&#39;');
+      return '<div class="mock-terminal-wrap" id="' + tid + '" data-termcfg=\'' + cfg + '\'></div>';
+    }
+
     default:
       return '';
   }
 }
 
 function calloutIcon(style) {
-  if (style === 'tip')     return 'images/Lantern.png';
-  if (style === 'warning') return 'images/Bear.png';
-  return 'images/Campfire.png';
+  if (style === 'tip')     return 'images/Lantern.webp';
+  if (style === 'warning') return 'images/Bear.webp';
+  return 'images/Campfire.webp';
 }
 
 function renderCheckpoint(section) {
@@ -309,7 +325,7 @@ function renderNavBar(lesson, progress) {
     prevWrap.innerHTML = `<a href="dashboard.html" class="btn btn-muted">&larr; Trail Map</a>`;
   }
 
-  if (next && !next.locked) {
+  if (next && (!next.locked || isPreviousCompleted(next, progress))) {
     nextWrap.innerHTML = `
       <a href="lesson.html?id=${next.id}" class="btn btn-outline">
         ${escapeHtml(next.title)} &rarr;
